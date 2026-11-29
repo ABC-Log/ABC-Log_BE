@@ -336,6 +336,7 @@ router.delete("/:experienceId", (req, res) => {
 // Gemini가 안 되면 규칙 기반으로 변환한다
 router.post("/:experienceId/conversions", async (req, res) => {
   try {
+    // 로그인 사용자가 소유한 경험만 변환할 수 있다
     const found = findExperience(req.params.experienceId);
     if (!found || found.user_id !== req.user.id) {
       return res.status(404).json({
@@ -368,11 +369,13 @@ router.post("/:experienceId/conversions", async (req, res) => {
     try {
       result = await convertExperience(found, availableCompetencies);
     } catch (error) {
+      // Gemini 요청 실패는 규칙 기반 변환으로 이어간다
       generator = "rules";
       console.warn("Gemini 변환 실패. 규칙 기반 결과를 사용합니다:", error.message);
     }
 
     if (!result) {
+      // Gemini를 사용할 수 없으면 등록된 키워드 규칙으로 결과를 만든다
       generator = "rules";
       const rules = db
         .prepare(
@@ -417,6 +420,7 @@ router.post("/:experienceId/conversions", async (req, res) => {
       data: { ...result, generator: generator },
     });
   } catch (error) {
+    // Gemini와 대체 변환 모두 처리할 수 없는 오류를 공통 응답으로 보낸다
     sendServerError(res, error);
   }
 });
