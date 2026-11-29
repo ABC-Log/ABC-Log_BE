@@ -46,6 +46,7 @@ function requireAuth(req, res, next) {
     req.sessionId = user.session_id;
     next();
   } catch (error) {
+    // DB 확인 중 오류는 인증 실패와 구분해 서버 오류로 응답한다
     console.error(error);
     res
       .status(500)

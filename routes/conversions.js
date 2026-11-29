@@ -14,6 +14,7 @@ const router = express.Router();
 router.post("/", (req, res) => {
   const body = req.body || {};
   const experienceId = body.experienceId;
+  // 두 요청 형식 모두 DB에 저장할 역량 ID 배열로 맞춘다
   const competencyIds = Array.isArray(body.competencyIds)
     ? body.competencyIds
     : Array.isArray(body.competencies)
@@ -91,6 +92,7 @@ router.post("/", (req, res) => {
       },
     });
   } catch (error) {
+    // DB 오류는 API의 공통 서버 오류 형식으로 바꿔 응답한다
     sendServerError(res, error);
   }
 });
@@ -105,6 +107,7 @@ router.patch("/:conversionId", (req, res) => {
     const id = parseId("conv", req.params.conversionId);
     let conversion = null;
     if (id !== null) {
+      // 경험 소유자를 함께 확인해 다른 사용자의 문장은 수정할 수 없다
       conversion = db
         .prepare(
           `
@@ -150,6 +153,7 @@ router.patch("/:conversionId", (req, res) => {
       },
     });
   } catch (error) {
+    // 문장 저장 과정의 DB 오류도 공통 형식으로 응답한다
     sendServerError(res, error);
   }
 });

@@ -12,6 +12,7 @@ async function requestGemini(url, options) {
         signal: AbortSignal.timeout(15000),
       });
     } catch (error) {
+      // 네트워크 오류나 시간 초과는 재시도 대상으로 확인한다
       const canRetry =
         error.name === "TimeoutError" ||
         error.name === "AbortError" ||
@@ -39,6 +40,7 @@ function readJson(text) {
   try {
     return JSON.parse(text);
   } catch (_error) {
+    // JSON 앞뒤에 설명 문구가 붙은 응답이면 객체 부분만 다시 읽는다
     const match = text.match(/\{[\s\S]*\}/);
     if (!match) throw new Error("Gemini returned invalid JSON");
     return JSON.parse(match[0]);
@@ -91,6 +93,7 @@ function validateResult(result, experience, competencies) {
 
 async function convertExperience(experience, competencies) {
   const apiKey = process.env.GEMINI_API_KEY;
+  // 키가 없으면 호출하지 않고 라우터의 규칙 기반 처리로 넘긴다
   if (!apiKey) return null;
 
   const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;

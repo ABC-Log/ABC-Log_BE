@@ -63,6 +63,7 @@ router.post("/signup", (req, res) => {
       },
     });
   } catch (error) {
+    // 이메일 중복은 409로, 그 외 DB 오류는 공통 오류 응답으로 보낸다
     if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
       return res
         .status(409)
@@ -147,6 +148,7 @@ router.post("/login", (req, res) => {
       },
     });
   } catch (error) {
+    // 로그인 처리 중 예상하지 못한 오류를 공통 응답으로 바꾼다
     sendServerError(res, error);
   }
 });
@@ -175,6 +177,7 @@ router.post("/refresh", (req, res) => {
       if (!saved) return { error: "INVALID_REFRESH_TOKEN" };
 
       if (saved.revoked_at) {
+        // 이미 쓴 토큰이 다시 오면 같은 세션의 토큰을 모두 막는다
         db.prepare(
           "UPDATE refresh_tokens SET revoked_at = COALESCE(revoked_at, ?) WHERE family_id = ?",
         ).run(now, saved.family_id);
@@ -183,6 +186,7 @@ router.post("/refresh", (req, res) => {
       }
 
       if (saved.expires_at <= now) {
+        // refresh token이 만료되면 해당 세션의 access token도 제거한다
         db.prepare(
           "UPDATE refresh_tokens SET revoked_at = ? WHERE token_hash = ?",
         ).run(now, refreshTokenHash);
@@ -196,6 +200,7 @@ router.post("/refresh", (req, res) => {
       const nextRefreshExpiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
       const nextRefreshHash = hashToken(nextRefreshToken);
 
+      // 기존 토큰을 폐기하고 교체된 새 토큰을 기록한다
       db.prepare(
         "UPDATE refresh_tokens SET revoked_at = ?, replaced_by_hash = ? WHERE token_hash = ?",
       ).run(now, nextRefreshHash, refreshTokenHash);
@@ -234,6 +239,7 @@ router.post("/refresh", (req, res) => {
       data: { ...result, tokenType: "Bearer" },
     });
   } catch (error) {
+    // 토큰 갱신 중 DB 오류가 나면 공통 서버 오류로 응답한다
     sendServerError(res, error);
   }
 });
@@ -254,6 +260,7 @@ router.post("/logout", requireAuth, (req, res) => {
     })();
     res.json({ success: true, message: "로그아웃되었습니다." });
   } catch (error) {
+    // 로그아웃 중 오류가 나면 공통 서버 오류로 응답한다
     sendServerError(res, error);
   }
 });
